@@ -306,5 +306,75 @@ document.querySelectorAll('a[href^="#"]').forEach(a=>{
   });
 });
 </script>
+  <!-- ══════════ Live2D 看板娘 开始 ══════════ -->
+<script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/dylanNew/live2d/webgl/Live2D/lib/live2d.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pixi.js@6.5.2/dist/browser/pixi.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/index.min.js"></script>
+
+<div id="live2d-container"></div>
+<style>
+#live2d-container{position:fixed;left:0;bottom:0;z-index:9999;pointer-events:none}
+#live2d-container canvas{pointer-events:auto}
+/* 手机端隐藏看板娘（不想隐藏就删掉下面这行） */
+@media (max-width:768px){#live2d-container{display:none}}
+</style>
+
+<script>
+window.PIXI = PIXI;
+(async () => {
+  /* ────── 可调参数 ────── */
+  const MODEL_URL = 'https://cdn.jsdelivr.net/gh/guansss/pixi-live2d-display/test/assets/shizuku/shizuku.model.json';
+  const SCALE = 1;              // 整体倍率：1.2 更大 / 0.8 更小
+  const CANVAS_W = 420, CANVAS_H = 560;  // 看板娘占用区域
+
+  const app = new PIXI.Application({
+    width: CANVAS_W, height: CANVAS_H,
+    backgroundAlpha: 0   // 透明背景
+  });
+  document.getElementById('live2d-container').appendChild(app.view);
+
+  const model = await PIXI.live2d.Live2DModel.from(MODEL_URL);
+  app.stage.addChild(model);
+
+  // 自动缩放适配区域，贴左下角
+  const fit = Math.min((CANVAS_H * 0.9) / model.height, (CANVAS_W * 0.9) / model.width);
+  model.anchor.set(0.5, 1);
+  model.scale.set(fit * SCALE);
+  model.x = CANVAS_W / 2;
+  model.y = CANVAS_H;
+
+  // 自动眨眼 + 视线跟随鼠标是内置的；点击她随机说一句话
+  const lines = [
+    '欢迎光临～ (ฅ´ω`ฅ)',
+    '这里是 elixiya339 的秘密基地！',
+    '唔？有什么想问我的吗？',
+    '要看看下面的项目吗？'
+  ];
+  model.on('hit', () => {
+    showToast(lines[Math.floor(Math.random() * lines.length)]);
+    try { model.motion('tap_body'); } catch(e) {}
+  });
+
+  // 迷你对话气泡
+  function showToast(text){
+    let tip = document.getElementById('live2d-tip');
+    if (!tip) {
+      tip = document.createElement('div');
+      tip.id = 'live2d-tip';
+      tip.style.cssText = 'position:absolute;left:100%;bottom:70%;margin-left:14px;padding:10px 14px;'+
+        'background:rgba(255,255,255,.92);color:#4a2c8f;font-size:14px;border-radius:12px;'+
+        'white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.25);transition:opacity .3s;opacity:0';
+      document.getElementById('live2d-container').appendChild(tip);
+    }
+    tip.textContent = text;
+    tip.style.opacity = 1;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => tip.style.opacity = 0, 2600);
+  }
+})();
+</script>
+<!-- ══════════ Live2D 看板娘 结束 ══════════ -->
+
 </body>
 </html>
